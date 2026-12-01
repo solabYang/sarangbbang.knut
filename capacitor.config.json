@@ -1,0 +1,12 @@
+{
+  "appId": "kr.ac.swfirst.sarangppang",
+  "appName": "사회복지사 첫걸음",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}

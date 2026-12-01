@@ -1,0 +1,70 @@
+name: Build Android APK (사회복지사 첫걸음)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. 저장소 코드 불러오기
+        uses: actions/checkout@v4
+
+      - name: 2. Node.js 20 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 3. Java 17 (JDK) 설정
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 4. Capacitor 패키지 설치 및 Android 프로젝트 생성
+        run: |
+          npm install
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: 5. 사랑빵 앱 아이콘을 Android 런처 아이콘으로 적용
+        run: |
+          python3 - << 'PY'
+          import os
+          from PIL import Image
+          src = "www/icons/icon-512.png"
+          if os.path.exists(src):
+              im = Image.open(src).convert("RGBA")
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192
+              }
+              res_dir = "android/app/src/main/res"
+              for folder, sz in sizes.items():
+                  d = os.path.join(res_dir, folder)
+                  os.makedirs(d, exist_ok=True)
+                  resized = im.resize((sz, sz), Image.LANCZOS)
+                  for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                      resized.save(os.path.join(d, name), format="PNG")
+          PY
+
+      - name: 6. Android APK 빌드 (Gradle)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 7. 완성된 APK 파일 업로드 (Actions 탭에서 다운로드)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 사회복지사첫걸음-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
